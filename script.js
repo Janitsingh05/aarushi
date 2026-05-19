@@ -174,7 +174,10 @@ if (particlesContainer) {
   }
 }
 
-/* ===== Contact Form Validation ===== */
+/* ===== Contact Form — sends to arushiyadav137@gmail.com via FormSubmit ===== */
+const CONTACT_EMAIL = 'arushiyadav137@gmail.com';
+const FORMSUBMIT_URL = `https://formsubmit.co/ajax/${CONTACT_EMAIL}`;
+
 const contactForm = document.getElementById('contact-form');
 const nameInput = document.getElementById('name');
 const emailInput = document.getElementById('email');
@@ -183,6 +186,8 @@ const nameError = document.getElementById('name-error');
 const emailError = document.getElementById('email-error');
 const messageError = document.getElementById('message-error');
 const formSuccess = document.getElementById('form-success');
+const formError = document.getElementById('form-error');
+const submitBtn = document.getElementById('submit-btn');
 
 function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -219,23 +224,59 @@ function validateForm() {
   return valid;
 }
 
+async function sendContactEmail() {
+  const formData = new FormData();
+  formData.append('name', nameInput.value.trim());
+  formData.append('email', emailInput.value.trim());
+  formData.append('message', messageInput.value.trim());
+  formData.append('_subject', 'New message from Arushi Yadav Portfolio');
+  formData.append('_template', 'table');
+  formData.append('_captcha', 'false');
+
+  const response = await fetch(FORMSUBMIT_URL, {
+    method: 'POST',
+    body: formData,
+    headers: { Accept: 'application/json' }
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to send');
+  }
+}
+
 if (contactForm) {
-  contactForm.addEventListener('submit', (e) => {
+  contactForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     formSuccess.hidden = true;
     formSuccess.classList.remove('show');
+    formError.hidden = true;
+    formError.classList.remove('show');
 
     if (!validateForm()) return;
 
-    formSuccess.hidden = false;
-    formSuccess.classList.add('show');
-    contactForm.reset();
-    clearErrors();
+    const originalBtnText = submitBtn.textContent;
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Sending...';
 
-    setTimeout(() => {
-      formSuccess.hidden = true;
-      formSuccess.classList.remove('show');
-    }, 5000);
+    try {
+      await sendContactEmail();
+      formSuccess.hidden = false;
+      formSuccess.classList.add('show');
+      contactForm.reset();
+      clearErrors();
+
+      setTimeout(() => {
+        formSuccess.hidden = true;
+        formSuccess.classList.remove('show');
+      }, 5000);
+    } catch {
+      formError.hidden = false;
+      formError.classList.add('show');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = originalBtnText;
+    }
   });
 
   [nameInput, emailInput, messageInput].forEach((input) => {
